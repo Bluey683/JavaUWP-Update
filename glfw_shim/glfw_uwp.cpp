@@ -331,6 +331,9 @@ static ComPtr<CoreWindowCharHandler> g_charReceivedHandler;
 static ComPtr<CoreWindowVisibilityHandler> g_visibilityHandler;
 static ComPtr<CoreWindowActivatedHandler> g_activatedHandler;
 static ComPtr<IGameInput> g_gameInput;
+// GLFW joystick/gamepad entry points may be called from different LWJGL threads.
+// Serialize GameInputCreate so concurrent first polls cannot create competing instances.
+static std::mutex g_gameInputInitMutex;
 static EventRegistrationToken g_keyDownToken = {};
 static EventRegistrationToken g_keyUpToken = {};
 static EventRegistrationToken g_charReceivedToken = {};
@@ -1392,6 +1395,7 @@ extern "C" __declspec(dllexport) void banditKeyboardEnd() {
 }
 
 static bool EnsureGameInput() {
+    std::lock_guard<std::mutex> initLock(g_gameInputInitMutex);
     if (g_gameInput) return true;
     if (g_gameInputCreateTried) return false;
 
