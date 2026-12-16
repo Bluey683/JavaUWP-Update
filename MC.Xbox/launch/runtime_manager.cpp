@@ -1279,7 +1279,7 @@ static void CollectManifestNativeSources(
     bool& requiresSdl3) {
     std::vector<DownloadManifestEntry> entries;
     if (!ReadDownloadManifest(manifestPath, entries)) return;
-    requiresSdl3 = false;
+    // Preserve SDL3 detection performed by the caller while adding native-jar detection.
     for (const auto& e : entries) {
         std::wstring rel = e.relativePath;
         std::replace(rel.begin(), rel.end(), L'\\', L'/');
@@ -1363,7 +1363,7 @@ bool PrepareTargetNativeDir(
     CollectManifestNativeSources(manifestPath, runtimeRoot, lwjglNativeJars, jnaJars, requiresSdl3);
     requiresJna = !jnaJars.empty();
     const std::wstring marker =
-        L"nativeVersion=6\nmanifest=" + FileStamp(manifestPath) +
+        L"nativeVersion=7\nmanifest=" + FileStamp(manifestPath) +
         L"\nglfwRequired=" + std::to_wstring(requiresGlfw ? 1 : 0) +
         L"\nsdl3Required=" + std::to_wstring(requiresSdl3 ? 1 : 0) +
         L"\nopenalRequired=" + std::to_wstring(requiresOpenAL ? 1 : 0) +
@@ -1422,7 +1422,7 @@ bool PrepareTargetNativeDir(
     if (requiresSdl3) {
         const std::wstring packagedSdl3 = packageNativesDir + L"\\\\SDL3.dll";
         if (GetFileAttributesW(packagedSdl3.c_str()) != INVALID_FILE_ATTRIBUTES &&
-            !CopyFileIfNeeded(packagedSdl3, nativeDir + L"\\\\SDL3.dll")) {
+            !CopyFileAlways(packagedSdl3, nativeDir + L"\\\\SDL3.dll")) {
             WriteLogF(L"Could not stage SDL3.dll for target %s", targetId.c_str());
         }
     }
@@ -1450,14 +1450,17 @@ bool PrepareTargetNativeDir(
         (extractedJna && GetFileAttributesW((nativeDir + L"\\\\jnidispatch.dll").c_str()) != INVALID_FILE_ATTRIBUTES);
     const bool ready = (usesStaracLwjgl3 || extractedLwjgl) && hasLwjgl && hasGlfw && hasSdl3 && hasOpenAL && hasJemalloc && hasJna;
 
-    WriteLogF(L"Target native check target=%s requiresGLFW=%d requiresSDL3=%d requiresOpenAL=%d OpenAL.dll=%d StaracLWJGL3=%d SDL3.dll=%d lwjgl=%d jna=%d jemalloc=%d", 
-        targetId.c_str(), requiresGlfw ? 1 : 0, requiresSdl3 ? 1 : 0, usesStaracLwjgl3 ? 1 : 0, 
+    WriteLogF(L"Target native check target=%s requiresGLFW=%d requiresSDL3=%d requiresOpenAL=%d OpenAL.dll=%d StaracLWJGL3=%d SDL3.dll=%d lwjgl=%d jna=%d jemalloc=%d",
+        targetId.c_str(),
+        requiresGlfw ? 1 : 0,
+        requiresSdl3 ? 1 : 0,
         requiresOpenAL ? 1 : 0,
         hasOpenAL ? 1 : 0,
-        GetFileAttributesW((nativeDir + L"\\\\SDL3.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
+        usesStaracLwjgl3 ? 1 : 0,
+        hasSdl3 ? 1 : 0,
         hasLwjgl ? 1 : 0,
-        GetFileAttributesW((nativeDir + L"\\\\jnidispatch.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0,
-        GetFileAttributesW((nativeDir + L"\\\\jemalloc.dll").c_str()) != INVALID_FILE_ATTRIBUTES ? 1 : 0);
+        hasJna ? 1 : 0,
+        hasJemalloc ? 1 : 0);
     if (requiresOpenAL && !hasOpenAL) {
         WriteLogF(L"ERROR: OpenAL native library is required but missing for target %s; checked OpenAL.dll/OpenAL32.dll/OpenAL64.dll in %s", targetId.c_str(), nativeDir.c_str());
     }
