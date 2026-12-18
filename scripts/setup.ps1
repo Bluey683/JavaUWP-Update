@@ -261,7 +261,12 @@ $installerUrl = "https://maven.fabricmc.net/net/fabricmc/fabric-installer/$insta
 Save-RemoteFile -Uri $installerUrl -Path $installerJar
 
 Write-Host "=== Installing Fabric loader $loaderVersion for Minecraft $version ==="
-& $javaExe -jar $installerJar client -dir $gameDir -mcversion $version -loader $loaderVersion -launcher win32 -noprofile
+$fabricInstallerArgs = @("client", "-dir", $gameDir, "-mcversion", $version, "-loader", $loaderVersion, "-launcher", "win32", "-noprofile")
+if ($version -match "^\d{2}w\d{2}[a-z]$") {
+    # Fabric Installer requires -snapshot to resolve weekly Minecraft snapshots.
+    $fabricInstallerArgs += "-snapshot"
+}
+& $javaExe -jar $installerJar @fabricInstallerArgs
 if ($LASTEXITCODE -ne 0) {
     throw "Fabric installer failed."
 }
