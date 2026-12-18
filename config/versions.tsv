@@ -1,4 +1,5 @@
 minecraftVersion	displayName	loader	loaderVersion	javaRuntime	supportLevel	controllerProvider	notes
+26w14a	26w14a Herdcraft Snapshot Fabric	fabric	0.20.1	current	experimental	none	Herdcraft April Fools snapshot; Fabric Loader 0.20.1; Java 25; weekly snapshot install enabled; GLFW path; Xbox runtime validation pending
 26.4-pre-2	26.4 Pre-Release 2 Fabric	fabric	0.20.1	current	experimental	none	Minecraft 26.4 Pre-Release 2 target; Fabric Loader 0.20.1 compatibility must be verified; use Controlify for controller input
 26.3	26.3 Fabric	fabric	0.20.1	current	experimental	none	Controller mod build skipped for now; use Controlify instead
 26.3	26.3 Forge	forge	66.1.9	current	experimental	none	Controller mod build skipped for now; use Controlify instead
