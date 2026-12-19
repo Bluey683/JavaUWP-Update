@@ -1,6 +1,6 @@
 /*
  * Xbox UWP applet bootstrap for legacy Minecraft versions.
- * Keeps Fabric Loader's desktop AppletFrame path unchanged unless explicitly enabled.
+ * In headless/AppContainer mode, never create Fabric's desktop AppletFrame.
  */
 package net.fabricmc.loader.impl.game.minecraft.applet;
 
@@ -14,22 +14,31 @@ public final class AppletMain implements Runnable {
         this.args = args;
     }
 
+    private static boolean useHeadlessBootstrap() {
+        // java.awt.headless is authoritative: the launcher may omit the
+        // BanditVault-specific flag in older manifests or custom launch paths.
+        return Boolean.getBoolean("java.awt.headless")
+            || Boolean.getBoolean("banditvault.awt.skipAppletFrame");
+    }
+
     public static File hookGameDir(File file) {
         File proposed = AppletLauncher.gameDir;
         return proposed != null ? proposed : file;
     }
 
     public static void main(String[] args) {
-        if (Boolean.getBoolean("banditvault.awt.skipAppletFrame")) {
-            new AppletMain(args).run();
+        AppletMain bootstrap = new AppletMain(args);
+        if (useHeadlessBootstrap()) {
+            // Do not initialize the desktop EventQueue/Frame path in UWP.
+            bootstrap.run();
         } else {
-            java.awt.EventQueue.invokeLater(new AppletMain(args));
+            java.awt.EventQueue.invokeLater(bootstrap);
         }
     }
 
     @Override
     public void run() {
-        if (!Boolean.getBoolean("banditvault.awt.skipAppletFrame")) {
+        if (!useHeadlessBootstrap()) {
             AppletFrame frame = new AppletFrame("Minecraft", null);
             frame.launch(args);
             return;
@@ -67,8 +76,8 @@ public final class AppletMain implements Runnable {
         int width = Integer.parseInt(arguments.getOrDefault("width", "854"));
         int height = Integer.parseInt(arguments.getOrDefault("height", "480"));
 
-        // AppletLauncher and MinecraftApplet remain available for old game code,
-        // but no java.awt.Frame/Window is constructed in the UWP AppContainer.
+        // AppletLauncher hosts MinecraftApplet but does not create a desktop
+        // Window. Starac supplies the actual GLFW window on Xbox.
         AppletLauncher applet = new AppletLauncher(
             instance, username, sessionId, host, port, doConnect, fullscreen, demo
         );
