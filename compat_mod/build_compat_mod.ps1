@@ -71,7 +71,14 @@ $sources = Get-ChildItem $srcJava -Recurse -Filter "*.java" | Select-Object -Exp
 
 # A version folder overlays same-named main sources and owns its own mixin list.
 # 26.x releases and weekly snapshots use the 26.2 official-name source variant.
-$isWeeklySnapshot = $MinecraftVersion -match '^\d{2}w\d{2}[a-z]
+$isWeeklySnapshot = $MinecraftVersion -match '^\d{2}w\d{2}[a-z]$'
+$variantVersion = if ($MinecraftVersion -like "26.*" -or $isWeeklySnapshot) { "26.2" } else { $MinecraftVersion }
+
+# Weekly snapshots do not expose the old intermediary MinecraftClient class/method
+# names used by this shutdown hook. Keep the other Xbox filesystem compatibility patches.
+if ($isWeeklySnapshot) {
+    $disabledSources += "MinecraftClientExitMixin"
+}
 $variantDir = Join-Path $PSScriptRoot "src\variants\$variantVersion"
 $variantMixinsJson = Join-Path $variantDir "resources\banditvault-xbox-compat.mixins.json"
 $hasVariant = Test-Path $variantDir
