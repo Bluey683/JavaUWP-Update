@@ -1,53 +1,33 @@
 param(
-    [Parameter(Mandatory = $true)][string]$ClExe,
-    [Parameter(Mandatory = $true)][string]$MsvcRoot,
-    [Parameter(Mandatory = $true)][string]$SdkRoot,
-    [Parameter(Mandatory = $true)][string]$SdkVersion,
     [Parameter(Mandatory = $true)][string]$OutputDir
 )
 
 $ErrorActionPreference = "Stop"
-$root = Split-Path -Parent $PSScriptRoot
+$sourceDir = $PSScriptRoot
+$buildDir = Join-Path $OutputDir "cmake"
 New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 
-$include = @(
-    (Join-Path $MsvcRoot "include"),
-    (Join-Path $SdkRoot "Include\$SdkVersion\ucrt"),
-    (Join-Path $SdkRoot "Include\$SdkVersion\shared"),
-    (Join-Path $SdkRoot "Include\$SdkVersion\um"),
-    (Join-Path $SdkRoot "Include\$SdkVersion\winrt")
-) -join ";"
-$lib = @(
-    (Join-Path $MsvcRoot "lib\x64"),
-    (Join-Path $SdkRoot "Lib\$SdkVersion\ucrt\x64"),
-    (Join-Path $SdkRoot "Lib\$SdkVersion\um\x64")
-) -join ";"
+$cmake = Get-Command cmake -ErrorAction SilentlyContinue
+if (-not $cmake) {
+    throw "CMake 3.21 or newer is required to build native compatibility shims."
+}
 
-$oldInclude = $env:INCLUDE
-$oldLib = $env:LIB
-try {
-    $env:INCLUDE = $include
-    $env:LIB = $lib
+Write-Host "Configuring Ole32.dll and Pdh.dll with CMake (x64)..."
+& $cmake.Source -S $sourceDir -B $buildDir -A x64 "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$OutputDir" "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE=$OutputDir"
+if ($LASTEXITCODE -ne 0) {
+    throw "CMake configure failed for native compatibility shims."
+}
 
-    $targets = @(
-        @{ Source = (Join-Path $PSScriptRoot "ole32_shim.cpp"); Output = (Join-Path $OutputDir "BanditVaultOle32Shim.dll") },
-        @{ Source = (Join-Path $PSScriptRoot "pdh_shim.cpp"); Output = (Join-Path $OutputDir "BanditVaultPdhShim.dll") }
-    )
+& $cmake.Source --build $buildDir --config Release --parallel
+if ($LASTEXITCODE -ne 0) {
+    throw "CMake build failed for native compatibility shims."
+}
 
-    foreach ($target in $targets) {
-        Write-Host "Building $([IO.Path]::GetFileName($target.Output)) (x64 UWP)..."
-        & $ClExe /nologo /LD /EHsc /O2 /W4 /DWINAPI_FAMILY=WINAPI_FAMILY_APP /D_WIN32_WINNT=0x0A00 $target.Source /link /MACHINE:X64 "/OUT:$($target.Output)" kernel32.lib
-        if ($LASTEXITCODE -ne 0) {
-            throw "Native compatibility build failed: $($target.Source)"
-        }
-        if (-not (Test-Path -LiteralPath $target.Output -PathType Leaf)) {
-            throw "Native compatibility output missing: $($target.Output)"
-        }
+foreach ($name in @("Ole32.dll", "Pdh.dll")) {
+    $path = Join-Path $OutputDir $name
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+        throw "Expected CMake output was not produced: $path"
     }
 }
-finally {
-    $env:INCLUDE = $oldInclude
-    $env:LIB = $oldLib
-}
 
-Write-Host "Native compatibility DLLs built in $OutputDir"
+Write-Host "CMake built Ole32.dll and Pdh.dll in $OutputDir"
