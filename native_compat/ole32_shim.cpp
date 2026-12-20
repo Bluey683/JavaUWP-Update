@@ -24,7 +24,7 @@ typedef wchar_t* MGB_LPOLESTR;
 
 static FARPROC GetCombaseProc(const char* name)
 {
-    static HMODULE combase = LoadLibraryW(L"combase.dll");
+    static HMODULE combase = LoadPackagedLibrary(L"combase.dll", 0);
     return combase ? GetProcAddress(combase, name) : nullptr;
 }
 
