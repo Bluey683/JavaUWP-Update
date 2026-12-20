@@ -9,10 +9,10 @@ New-Item -ItemType Directory -Force -Path $OutputDir | Out-Null
 
 $cmake = Get-Command cmake -ErrorAction SilentlyContinue
 if (-not $cmake) {
-    throw "CMake 3.21 or newer is required to build native compatibility shims."
+    throw "CMake 3.21 or newer is required to build the PDH compatibility shim."
 }
 
-Write-Host "Configuring Ole32.dll and Pdh.dll with CMake (x64)..."
+Write-Host "Configuring BanditVaultPdhShim.dll with CMake (x64)..."
 $configureArgs = @(
     "-S", $sourceDir,
     "-B", $buildDir,
@@ -24,19 +24,18 @@ $configureArgs = @(
 )
 & $cmake.Source @configureArgs
 if ($LASTEXITCODE -ne 0) {
-    throw "CMake configure failed for native compatibility shims."
+    throw "CMake configure failed for the PDH compatibility shim."
 }
 
 & $cmake.Source --build $buildDir --config Release --parallel
 if ($LASTEXITCODE -ne 0) {
-    throw "CMake build failed for native compatibility shims."
+    throw "CMake build failed for the PDH compatibility shim."
 }
 
-foreach ($name in @("Ole32.dll", "Pdh.dll")) {
-    $path = Join-Path $OutputDir $name
-    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
-        throw "Expected CMake output was not produced: $path"
-    }
+$name = "BanditVaultPdhShim.dll"
+$path = Join-Path $OutputDir $name
+if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+    throw "Expected CMake output was not produced: $path"
 }
 
-Write-Host "CMake built Ole32.dll and Pdh.dll in $OutputDir"
+Write-Host "CMake built $name in $OutputDir"
