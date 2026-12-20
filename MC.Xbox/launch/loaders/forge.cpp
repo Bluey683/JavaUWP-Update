@@ -15,6 +15,18 @@
 
 #include "third_party/miniz/miniz.h"
 
+static bool ForgeLegacyUniversalHasFmlTweaker(const std::wstring& jarPath) {
+    if (!FileExistsNonEmpty(jarPath)) return false;
+    std::vector<unsigned char> bytes;
+    if (!ReadBinaryFileLimited(jarPath, bytes, 256ull * 1024ull * 1024ull)) return false;
+    mz_zip_archive zip{};
+    if (!mz_zip_reader_init_mem(&zip, bytes.data(), bytes.size(), 0)) return false;
+    const bool found = mz_zip_reader_locate_file(
+        &zip, "net/minecraftforge/fml/common/launcher/FMLTweaker.class", nullptr, 0) >= 0;
+    mz_zip_reader_end(&zip);
+    return found;
+}
+
 static bool ForgeSrgJarComplete(const std::wstring& zipPath) {
     if (!FileExistsNonEmpty(zipPath)) return false;
 
@@ -545,6 +557,28 @@ void ForgeAdjustClasspath(const LoaderJvmContext& ctx, std::wstring& classPath, 
     WriteTextFile(ctx.launcherOverrideDir + L"\\oshi.properties", oshiProperties);
     classPath = ctx.launcherOverrideDir + L";" + classPath;
     WriteLogF(L"Forge launcher override classpath directory: %s", ctx.launcherOverrideDir.c_str());
+
+    // Legacy Forge 1.12.2 uses LaunchWrapper/FMLTweaker from the universal
+    // artifact. It has no modern Forge "client" artifact, so the modern
+    // readiness/narrowing path must not be used to decide whether it is present.
+    if (ctx.minecraftVersion == L"1.12.2") {
+        const std::wstring legacyUniversal = ctx.libraryDir + L"\\" +
+            MavenPath(L"net.minecraftforge", L"forge", ForgeMavenVersion(ctx.launchVersion), L"universal");
+        if (ForgeLegacyUniversalHasFmlTweaker(legacyUniversal)) {
+            const std::wstring normalizedJar = fwd(legacyUniversal);
+            if (classPath.find(normalizedJar) == std::wstring::npos) {
+                classPath = normalizedJar + L";" + classPath;
+            }
+            WriteLogF(L"Legacy Forge 1.12.2 FMLTweaker found; universal jar added: %s",
+                legacyUniversal.c_str());
+        } else {
+            WriteLogF(L"Legacy Forge 1.12.2 universal jar missing FMLTweaker: %s",
+                legacyUniversal.c_str());
+        }
+        result.effectiveClassPath = classPath;
+        WriteTextFile(ctx.launcherLogDir + L"\\java_classpath_final.txt", classPath);
+        return;
+    }
 
     if (ForgeClientArtifactsReady(
             ctx.exeDir,
