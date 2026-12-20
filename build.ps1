@@ -71,6 +71,7 @@ $glfwBuildDir = Join-Path $buildDir "glfw_shim"
 $mouseSupportBuildDir = Join-Path $buildDir "mouse_support"
 $mouseSupportDll = Join-Path $mouseSupportBuildDir "mouse_support.dll"
 $mouseSupportLib = Join-Path $mouseSupportBuildDir "mouse_support.lib"
+$nativeCompatBuildDir = Join-Path $buildDir "native_compat"
 $mcExe = Join-Path $mcBuildDir "MC.Xbox.exe"
 $shimDll = Join-Path $glfwBuildDir "glfw.dll"
 $currentJavaMajor = (@(Import-Csv (Join-Path $root $ProjectConfig.VersionCatalog) -Delimiter "`t" | Where-Object { $_.javaRuntime -eq "current" } | ForEach-Object { Get-MinecraftJavaMajorVersion $_.minecraftVersion }) | Measure-Object -Maximum).Maximum
@@ -430,6 +431,17 @@ Write-Host "=== Building GLFW CoreWindow shim ==="
 & (Join-Path $root "glfw_shim\build_glfw.ps1") -OutputDir $glfwBuildDir -MouseSupportLib $mouseSupportLib -MouseSupportInclude (Join-Path $root "mouse_support")
 if (-not (Test-Path $shimDll)) { throw "GLFW shim DLL missing after build: $shimDll" }
 
+Write-Host "=== Building BanditVault native compatibility shims ==="
+& (Join-Path $root "native_compat\build_native_compat.ps1") `
+    -ClExe $tools.ClExe `
+    -MsvcRoot $tools.MsvcRoot `
+    -SdkRoot $sdkRoot `
+    -SdkVersion $sdkVer `
+    -OutputDir $nativeCompatBuildDir
+if (-not (Test-Path (Join-Path $nativeCompatBuildDir "BanditVaultOle32Shim.dll")) -or -not (Test-Path (Join-Path $nativeCompatBuildDir "BanditVaultPdhShim.dll"))) {
+    throw "Native compatibility shim build did not produce both DLLs."
+}
+
 # SDL3 is required by Minecraft 26.3+. This launcher ships a multi-version
 # catalog, so decide from every supported catalog entry, not only the build's
 # default MC_VERSION (which may still be 1.21.11).
@@ -488,6 +500,7 @@ Ensure-Dir (Join-Path $pkg "runtime")
 Ensure-Dir (Join-Path $pkg "runtime\log_configs")
 Ensure-Dir (Join-Path $pkg "runtime\bundled-mods")
 Ensure-Dir (Join-Path $pkg "runtime\libraries")
+Ensure-Dir (Join-Path $pkg "runtime\native-compat")
 
 Copy-Item $mcExe (Join-Path $pkg "MC.Xbox.exe")
 
@@ -498,6 +511,9 @@ $manifestText = [regex]::Replace($manifestText, '(<Identity\b[^>]*\bVersion=")\d
 Write-Host "App package version: $appVersion"
 
 Write-Host "Copying launcher-owned runtime files..."
+Copy-Item (Join-Path $nativeCompatBuildDir "BanditVaultOle32Shim.dll") (Join-Path $pkg "runtime\native-compat\BanditVaultOle32Shim.dll") -Force
+Copy-Item (Join-Path $nativeCompatBuildDir "BanditVaultPdhShim.dll") (Join-Path $pkg "runtime\native-compat\BanditVaultPdhShim.dll") -Force
+Write-Host "Packaged experimental native compatibility shims (not system DLL replacements)."
 $versionCatalogSource = Join-Path $root $ProjectConfig.VersionCatalog
 if (-not (Test-Path $versionCatalogSource)) {
     throw "Version catalog not found at $versionCatalogSource"
