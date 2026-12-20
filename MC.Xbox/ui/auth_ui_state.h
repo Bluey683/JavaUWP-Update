@@ -29,6 +29,7 @@ struct AuthUiState {
     bool isError = false;
     bool showDeviceCode = true;
     bool showMainMenu = false;
+    bool demoMode = false;
     bool showRemoteFiles = false;
     bool showModsPage = false;
     int selectedMenuIndex = 0;
