@@ -682,6 +682,32 @@ static bool PreloadJvm(
         return module;
     };
 
+    // Native compatibility shims are initialized for every Minecraft launch,
+    // regardless of the selected game version or mod loader. PDH is an optional
+    // performance-counter API, so preload the packaged shim before the JVM/JNA
+    // starts resolving native libraries.
+    HMODULE pdhCompat = loadPackaged(
+        L"runtime\\native-compat\\Pdh.dll",
+        L"native compatibility Pdh.dll");
+    if (pdhCompat) {
+        wchar_t loadedPath[MAX_PATH] = {};
+        GetModuleFileNameW(pdhCompat, loadedPath, MAX_PATH);
+        WriteLogF(L"Native compatibility PDH module loaded: %s", loadedPath);
+    }
+
+    // Ole32.dll is a Windows core/COM system DLL and is already imported by the
+    // launcher. Never replace it with the experimental shim: doing so could
+    // break WinRT/CoreWindow and Java COM consumers. Record the real module path
+    // so the log makes clear that Windows' Ole32 is active, not the packaged stub.
+    HMODULE systemOle32 = GetModuleHandleW(L"ole32.dll");
+    if (systemOle32) {
+        wchar_t ole32Path[MAX_PATH] = {};
+        GetModuleFileNameW(systemOle32, ole32Path, MAX_PATH);
+        WriteLogF(L"System Ole32.dll already loaded (kept intact): %s", ole32Path);
+    } else {
+        WriteLog(L"System Ole32.dll module handle not found; Windows COM remains system-managed.");
+    }
+
     const std::wstring openglRelativePath =
         L"graphics\\" + graphicsRuntime + L"\\opengl32.dll";
     const std::wstring openglAbsolutePath = graphicsDir + L"\\opengl32.dll";
