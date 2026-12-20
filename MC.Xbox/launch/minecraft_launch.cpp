@@ -635,6 +635,22 @@ static bool PreloadJvm(
     SetEnvironmentVariableW(L"PATH", path.c_str());
     SetEnvironmentVariableW(L"JAVA_HOME", jreDir.c_str());
 
+    // Desktop mods (notably Essential) derive writable data paths from the
+    // Windows profile environment. UWP's inherited APPDATA can point outside
+    // the package's writable LocalState and cause AccessDeniedException.
+    // Give the embedded JVM a private, writable profile rooted in LocalState.
+    const std::wstring uwpUserRoot = GetLocalStateDir() + L"\\userprofile";
+    const std::wstring uwpAppData = uwpUserRoot + L"\\AppData\\Roaming";
+    const std::wstring uwpLocalAppData = uwpUserRoot + L"\\AppData\\Local";
+    EnsureDirectoryTree(uwpAppData);
+    EnsureDirectoryTree(uwpLocalAppData);
+    SetEnvironmentVariableW(L"USERPROFILE", uwpUserRoot.c_str());
+    SetEnvironmentVariableW(L"HOME", uwpUserRoot.c_str());
+    SetEnvironmentVariableW(L"APPDATA", uwpAppData.c_str());
+    SetEnvironmentVariableW(L"LOCALAPPDATA", uwpLocalAppData.c_str());
+    WriteLogF(L"UWP writable profile: USERPROFILE=%s APPDATA=%s LOCALAPPDATA=%s",
+        uwpUserRoot.c_str(), uwpAppData.c_str(), uwpLocalAppData.c_str());
+
     // The user can select "opengl" (default) or "vulkan" in
     // LocalState\\graphics_backend.txt. Vulkan selects Mesa Dozen's ICD;
     // it does not force Minecraft to use a Vulkan renderer by itself.
