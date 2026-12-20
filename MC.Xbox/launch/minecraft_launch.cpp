@@ -1449,6 +1449,10 @@ bool RunEmbeddedMinecraft(const std::wstring& exeDir,
             "--versionType", "release"
         };
     }
+    if (authConfig.demoMode) {
+        appArgs.push_back("--demo");
+        WriteLog(L"Official Minecraft Demo launch argument enabled");
+    }
     for (const std::wstring& arg : extraGameArgs) {
         appArgs.push_back(w2a(expandLaunchArg(arg)));
     }
