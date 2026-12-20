@@ -15,6 +15,12 @@
 
 #include "third_party/miniz/miniz.h"
 
+static bool ForgeUsesLegacyUniversalRuntime(const std::wstring& minecraftVersion) {
+    // Forge 1.8.9 and 1.12.2 use LaunchWrapper/FMLTweaker from the universal jar.
+    // Neither version has the modern Forge client artifact used by the patcher path.
+    return minecraftVersion == L"1.8.9" || minecraftVersion == L"1.12.2";
+}
+
 static bool ForgeLegacyUniversalHasFmlTweaker(const std::wstring& jarPath) {
     if (!FileExistsNonEmpty(jarPath)) return false;
     std::vector<unsigned char> bytes;
@@ -558,10 +564,9 @@ void ForgeAdjustClasspath(const LoaderJvmContext& ctx, std::wstring& classPath, 
     classPath = ctx.launcherOverrideDir + L";" + classPath;
     WriteLogF(L"Forge launcher override classpath directory: %s", ctx.launcherOverrideDir.c_str());
 
-    // Legacy Forge 1.12.2 uses LaunchWrapper/FMLTweaker from the universal
-    // artifact. It has no modern Forge "client" artifact, so the modern
-    // readiness/narrowing path must not be used to decide whether it is present.
-    if (ctx.minecraftVersion == L"1.12.2") {
+    // Legacy Forge 1.8.9 and 1.12.2 use LaunchWrapper/FMLTweaker from
+    // the universal artifact, not the modern Forge "client" artifact.
+    if (ForgeUsesLegacyUniversalRuntime(ctx.minecraftVersion)) {
         const std::wstring legacyUniversal = ctx.libraryDir + L"\\" +
             MavenPath(L"net.minecraftforge", L"forge", ForgeMavenVersion(ctx.launchVersion), L"universal");
         if (ForgeLegacyUniversalHasFmlTweaker(legacyUniversal)) {
@@ -569,10 +574,10 @@ void ForgeAdjustClasspath(const LoaderJvmContext& ctx, std::wstring& classPath, 
             if (classPath.find(normalizedJar) == std::wstring::npos) {
                 classPath = normalizedJar + L";" + classPath;
             }
-            WriteLogF(L"Legacy Forge 1.12.2 FMLTweaker found; universal jar added: %s",
+            WriteLogF(L"Legacy Forge FMLTweaker found; universal jar added: %s",
                 legacyUniversal.c_str());
         } else {
-            WriteLogF(L"Legacy Forge 1.12.2 universal jar missing FMLTweaker: %s",
+            WriteLogF(L"Legacy Forge universal jar missing FMLTweaker: %s",
                 legacyUniversal.c_str());
         }
         result.effectiveClassPath = classPath;
@@ -625,6 +630,11 @@ bool ForgePrepareArtifactsAfterJvm(
     const LoaderJvmContext& ctx,
     std::wstring& effectiveClassPath,
     bool forgeStartedWithGameClassPath) {
+    if (ForgeUsesLegacyUniversalRuntime(ctx.minecraftVersion)) {
+        WriteLogF(L"Legacy Forge %s uses its universal LaunchWrapper runtime; modern client artifact prep skipped",
+            ctx.minecraftVersion.c_str());
+        return true;
+    }
     if (forgeStartedWithGameClassPath) {
         WriteLog(L"Forge client artifact prep skipped; artifacts were complete before JVM startup");
         return true;
