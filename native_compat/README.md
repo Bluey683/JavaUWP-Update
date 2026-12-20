@@ -1,22 +1,31 @@
 # BanditVault Native Compatibility (experimental)
 
-This directory contains x64 UWP-oriented compatibility DLL prototypes for optional
-Windows hardware-probing APIs used by Java/JNA dependencies such as OSHI.
+This directory contains experimental x64 UWP-oriented compatibility DLLs for
+optional Windows hardware-probing APIs used by Java/JNA dependencies such as OSHI.
 
-- `BanditVaultOle32Shim.dll`: a deliberately limited COM shim.
-- `BanditVaultPdhShim.dll`: PDH performance-counter calls return `PDH_NO_DATA`.
+- `Ole32.dll`: a deliberately limited COM shim.
+- `Pdh.dll`: PDH performance-counter calls return `PDH_NO_DATA`.
 
-These are **not replacements** for Windows system DLLs and are not named
-`Ole32.dll` or `Pdh.dll`. In particular, the Ole32 shim does not implement
-COM object activation, GUID parsing, or a real COM apartment. The PDH shim
-does not fabricate performance measurements.
+## Build
 
-The build packages them under `runtime/native-compat/` for controlled,
-explicit loading. Packaging alone does not redirect Windows DLL imports or
-make JNA load these shims. A later integration must configure the exact JNA
-library lookup path or patch the caller after confirming the imported symbols.
-Do not copy these files into Windows system directories or overwrite system DLLs.
+The two DLL targets are defined in `CMakeLists.txt`. Build them with CMake 3.21+
+and the Visual Studio C++ tools / Windows 10 SDK:
 
-Embeddium compatibility is not guaranteed: the failing native dependency and
-the exact missing symbol must be confirmed from the Xbox `latest.log` or
-crash report before enabling a redirect.
+```powershell
+.\build_native_compat.ps1 -OutputDir .\out
+```
+
+The script configures the Visual Studio x64 generator for the Windows Store
+(UWP) target and writes `Ole32.dll` and `Pdh.dll` into the requested output
+directory.
+
+These are **not complete replacements** for the Windows system libraries.
+The Ole32 shim does not implement COM object activation or real COM apartments;
+the PDH shim does not fabricate performance measurements. Packaging these
+files does not automatically redirect Windows imports or JNA library lookup.
+A controlled loader/search-path integration must be implemented and tested
+separately. Do not overwrite Windows system DLLs.
+
+Embeddium compatibility is not guaranteed: confirm the exact missing native
+library/symbol from the Xbox `latest.log` or crash report before enabling
+any redirection.
