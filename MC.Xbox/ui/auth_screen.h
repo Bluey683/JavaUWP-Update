@@ -468,7 +468,7 @@ private:
         }
 
         const wchar_t* labels[] = {
-            Tr(L"Play"), Tr(L"Mods"), Tr(L"Remote Files"), Tr(L"Settings"),
+            state.demoMode ? Tr(L"Play Minecraft Demo") : Tr(L"Play"), Tr(L"Mods"), Tr(L"Remote Files"), Tr(L"Settings"),
             state.updateAvailable ? Tr(L"Update available") : Tr(L"What's new"),
             Tr(L"Repair downloads"), Tr(L"Sign out") };
         const wchar_t* menuIcons[] = { L"\uE768", L"\uE74C", L"\uE838", L"\uE713", L"\uE946", L"\uE72C", L"\uE7E8" };
