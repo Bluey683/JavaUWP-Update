@@ -13,7 +13,7 @@ if (-not $cmake) {
 }
 
 Write-Host "Configuring Ole32.dll and Pdh.dll with CMake (x64)..."
-& $cmake.Source -S $sourceDir -B $buildDir -A x64 "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$OutputDir" "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE=$OutputDir"
+& $cmake.Source -S $sourceDir -B $buildDir -A x64 -DCMAKE_SYSTEM_NAME=WindowsStore -DCMAKE_SYSTEM_VERSION=10.0.19041.0 "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY=$OutputDir" "-DCMAKE_RUNTIME_OUTPUT_DIRECTORY_RELEASE=$OutputDir"
 if ($LASTEXITCODE -ne 0) {
     throw "CMake configure failed for native compatibility shims."
 }
