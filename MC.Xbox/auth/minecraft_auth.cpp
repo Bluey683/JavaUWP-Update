@@ -371,6 +371,37 @@ bool EnsureMinecraftEntitlement(const std::string& minecraftAccessToken, std::st
     return false;
 }
 
+bool CheckMinecraftEntitlement(const std::string& minecraftAccessToken, bool& hasEntitlement, std::string& error) {
+    hasEntitlement = false;
+    const HttpResult response = HttpGetBearer(
+        L"https://api.minecraftservices.com/entitlements/mcstore",
+        minecraftAccessToken);
+    if (!response.success()) {
+        error = TrFormatU("Minecraft entitlement check failed: {0}", { HttpFailureSummary(response) });
+        return false;
+    }
+    JsonObject json = nullptr;
+    if (!ParseAuthJson(response.body, json)) {
+        error = TrU("Minecraft entitlement response was not valid JSON.");
+        return false;
+    }
+    if (!json.HasKey(L"items") || json.GetNamedValue(L"items").ValueType() != JsonValueType::Array) {
+        error = TrU("Minecraft entitlement response did not contain an items list.");
+        return false;
+    }
+    const JsonArray items = json.GetNamedArray(L"items");
+    for (uint32_t i = 0; i < items.Size(); ++i) {
+        const auto item = items.GetAt(i);
+        if (item.ValueType() != JsonValueType::Object) continue;
+        const std::string name = JsonText(item.GetObject(), L"name");
+        if (name == "game_minecraft" || name == "product_minecraft") {
+            hasEntitlement = true;
+            break;
+        }
+    }
+    return true;
+}
+
 bool FetchMinecraftProfile(const std::string& minecraftAccessToken, LaunchAuthConfig& out, std::string& error) {
     const HttpResult response = HttpGetBearer(
         L"https://api.minecraftservices.com/minecraft/profile",
@@ -393,6 +424,37 @@ bool FetchMinecraftProfile(const std::string& minecraftAccessToken, LaunchAuthCo
         error = TrU("Minecraft profile response was missing id or name.");
         return false;
     }
+    return true;
+}
+
+bool BuildMinecraftAuthOrDemo(const std::string& microsoftAccessToken, LaunchAuthConfig& out, std::string& error) {
+    XboxAuthResponse xbl;
+    if (!AuthenticateWithXboxLive(microsoftAccessToken, xbl, error)) return false;
+    XboxAuthResponse xsts;
+    if (!AuthorizeWithXsts(xbl.token, "rp://api.minecraftservices.com/", xsts, error)) return false;
+    MicrosoftTokenResponse minecraftToken;
+    if (!LoginToMinecraft(xsts.userHash, xsts.token, minecraftToken, error)) return false;
+    if (minecraftToken.expiresIn <= 0) {
+        error = TrU("Minecraft token response did not include a valid lifetime.");
+        return false;
+    }
+
+    bool hasEntitlement = false;
+    if (!CheckMinecraftEntitlement(minecraftToken.accessToken, hasEntitlement, error)) return false;
+    out = LaunchAuthConfig{};
+    out.expiresAt = std::chrono::steady_clock::now() + std::chrono::seconds(minecraftToken.expiresIn);
+    if (!hasEntitlement) {
+        out.username = "Demo";
+        out.uuid = "00000000000000000000000000000000";
+        out.accessToken = "0";
+        out.demoMode = true;
+        WriteLog(L"Minecraft entitlement absent; preparing official Demo launch");
+        return true;
+    }
+    if (!FetchMinecraftProfile(minecraftToken.accessToken, out, error)) return false;
+    out.demoMode = false;
+    WriteLogF(L"Minecraft full auth resolved username=%s uuid=%s",
+        a2w(out.username.c_str()).c_str(), a2w(out.uuid.c_str()).c_str());
     return true;
 }
 
