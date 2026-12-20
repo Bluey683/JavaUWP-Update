@@ -433,7 +433,7 @@ if (-not (Test-Path $shimDll)) { throw "GLFW shim DLL missing after build: $shim
 
 Write-Host "=== Building BanditVault native compatibility shims ==="
 & (Join-Path $root "native_compat\build_native_compat.ps1") -OutputDir $nativeCompatBuildDir
-if (-not (Test-Path (Join-Path $nativeCompatBuildDir "BanditVaultPdhShim.dll")) -or -not (Test-Path (Join-Path $nativeCompatBuildDir "BanditVaultPdhShim.dll"))) {
+if (-not (Test-Path (Join-Path $nativeCompatBuildDir "BanditVaultPdhShim.dll"))) {
     throw "CMake native compatibility build did not produce BanditVaultPdhShim.dll."
 }
 
@@ -506,9 +506,8 @@ $manifestText = [regex]::Replace($manifestText, '(<Identity\b[^>]*\bVersion=")\d
 Write-Host "App package version: $appVersion"
 
 Write-Host "Copying launcher-owned runtime files..."
-Copy-Item (Join-Path $nativeCompatBuildDir "BanditVaultPdhShim.dll") (Join-Path $pkg "runtime\native-compat\Ole32.dll") -Force
-Copy-Item (Join-Path $nativeCompatBuildDir "BanditVaultPdhShim.dll") (Join-Path $pkg "runtime\native-compat\Pdh.dll") -Force
-Write-Host "Packaged experimental Ole32/Pdh compatibility DLLs; they do not replace system DLLs."
+Copy-Item (Join-Path $nativeCompatBuildDir "BanditVaultPdhShim.dll") (Join-Path $pkg "runtime\native-compat\BanditVaultPdhShim.dll") -Force
+Write-Host "Packaged uniquely named PDH compatibility shim; Windows Ole32.dll and Pdh.dll remain untouched."
 $versionCatalogSource = Join-Path $root $ProjectConfig.VersionCatalog
 if (-not (Test-Path $versionCatalogSource)) {
     throw "Version catalog not found at $versionCatalogSource"
