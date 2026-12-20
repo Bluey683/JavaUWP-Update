@@ -844,6 +844,10 @@ MainMenuAction ShowMainMenu(ICoreWindow* window, const LaunchAuthConfig& authCon
         const Profile activeProfile = GetProfileById(runtimeRoot, activeId);
         const LaunchTarget activeTarget = ResolveProfileTarget(runtimeRoot, activeProfile);
         state.detail = TrFormat(L"Active profile: {0} - {1}", { activeProfile.name, TargetProfileText(activeTarget) });
+        if (authConfig.demoMode) {
+            state.detail += L"\n" + std::wstring(Tr(
+                L"To play the full game, you need to own Minecraft. Buy the game or keep playing the Demo for now."));
+        }
     }
 
     int selected = 0;
