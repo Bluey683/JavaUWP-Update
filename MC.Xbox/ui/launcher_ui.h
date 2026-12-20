@@ -16,6 +16,7 @@ class AuthScreenRenderer;
 
 enum class MainMenuAction {
     Play,
+    PlayDemo,
     RepairDownloads,
     SignOut
 };
