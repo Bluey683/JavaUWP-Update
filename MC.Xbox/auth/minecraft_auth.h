@@ -8,6 +8,7 @@ struct LaunchAuthConfig {
     std::string uuid;
     std::string accessToken;
     std::chrono::steady_clock::time_point expiresAt{};
+    bool demoMode = false;
 };
 
 struct DeviceCodeResponse {
@@ -53,5 +54,7 @@ bool AuthenticateWithXboxLive(const std::string& microsoftAccessToken, XboxAuthR
 bool AuthorizeWithXsts(const std::string& xboxToken, const char* relyingParty, XboxAuthResponse& out, std::string& error);
 bool LoginToMinecraft(const std::string& userHash, const std::string& xstsToken, MicrosoftTokenResponse& out, std::string& error);
 bool EnsureMinecraftEntitlement(const std::string& minecraftAccessToken, std::string& error);
+bool CheckMinecraftEntitlement(const std::string& minecraftAccessToken, bool& hasEntitlement, std::string& error);
 bool FetchMinecraftProfile(const std::string& minecraftAccessToken, LaunchAuthConfig& out, std::string& error);
 bool BuildMinecraftAuth(const std::string& microsoftAccessToken, LaunchAuthConfig& out, std::string& error);
+bool BuildMinecraftAuthOrDemo(const std::string& microsoftAccessToken, LaunchAuthConfig& out, std::string& error);
