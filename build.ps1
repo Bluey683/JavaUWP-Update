@@ -432,14 +432,9 @@ Write-Host "=== Building GLFW CoreWindow shim ==="
 if (-not (Test-Path $shimDll)) { throw "GLFW shim DLL missing after build: $shimDll" }
 
 Write-Host "=== Building BanditVault native compatibility shims ==="
-& (Join-Path $root "native_compat\build_native_compat.ps1") `
-    -ClExe $tools.ClExe `
-    -MsvcRoot $tools.MsvcRoot `
-    -SdkRoot $sdkRoot `
-    -SdkVersion $sdkVer `
-    -OutputDir $nativeCompatBuildDir
-if (-not (Test-Path (Join-Path $nativeCompatBuildDir "BanditVaultOle32Shim.dll")) -or -not (Test-Path (Join-Path $nativeCompatBuildDir "BanditVaultPdhShim.dll"))) {
-    throw "Native compatibility shim build did not produce both DLLs."
+& (Join-Path $root "native_compat\build_native_compat.ps1") -OutputDir $nativeCompatBuildDir
+if (-not (Test-Path (Join-Path $nativeCompatBuildDir "Ole32.dll")) -or -not (Test-Path (Join-Path $nativeCompatBuildDir "Pdh.dll"))) {
+    throw "CMake native compatibility build did not produce Ole32.dll and Pdh.dll."
 }
 
 # SDL3 is required by Minecraft 26.3+. This launcher ships a multi-version
@@ -511,9 +506,9 @@ $manifestText = [regex]::Replace($manifestText, '(<Identity\b[^>]*\bVersion=")\d
 Write-Host "App package version: $appVersion"
 
 Write-Host "Copying launcher-owned runtime files..."
-Copy-Item (Join-Path $nativeCompatBuildDir "BanditVaultOle32Shim.dll") (Join-Path $pkg "runtime\native-compat\BanditVaultOle32Shim.dll") -Force
-Copy-Item (Join-Path $nativeCompatBuildDir "BanditVaultPdhShim.dll") (Join-Path $pkg "runtime\native-compat\BanditVaultPdhShim.dll") -Force
-Write-Host "Packaged experimental native compatibility shims (not system DLL replacements)."
+Copy-Item (Join-Path $nativeCompatBuildDir "Ole32.dll") (Join-Path $pkg "runtime\native-compat\Ole32.dll") -Force
+Copy-Item (Join-Path $nativeCompatBuildDir "Pdh.dll") (Join-Path $pkg "runtime\native-compat\Pdh.dll") -Force
+Write-Host "Packaged experimental Ole32/Pdh compatibility DLLs; they do not replace system DLLs."
 $versionCatalogSource = Join-Path $root $ProjectConfig.VersionCatalog
 if (-not (Test-Path $versionCatalogSource)) {
     throw "Version catalog not found at $versionCatalogSource"
