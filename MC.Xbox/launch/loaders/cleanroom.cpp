@@ -7,7 +7,7 @@
 // cleanroom binpatches the client at class load, so installing is only pulling its jar out of the installer
 
 static std::wstring CleanroomRuntimeJar(const std::wstring& libraryDir, const std::wstring& loaderVersion) {
-    return libraryDir + L"\\" + MavenPath(L"com.cleanroommc", L"cleanroom", loaderVersion, L"universal");
+    return libraryDir + L"\\" + MavenPath(L"com.cleanroommc", L"cleanroom", loaderVersion);
 }
 
 static std::wstring CleanroomInstallerJar(const std::wstring& libraryDir, const std::wstring& loaderVersion) {
@@ -33,11 +33,12 @@ static bool PrepareCleanroomRuntimeJar(const std::wstring& libraryDir, const std
         return false;
     }
 
-    // Cleanroom's client runtime is published as the universal classifier.
-    // The unclassified artifact is not the LaunchWrapper/FML runtime and does
-    // not contain net.minecraftforge.fml.common.launcher.FMLTweaker.
+    // Cleanroom's launcher runtime is the unclassified Maven artifact.
+    // It contains Foundation's compatibility bootstrap, including FMLTweaker.
+    // The universal-classifier artifact is not the runtime used by Cleanroom's
+    // generated instance classpath.
     const std::string entry = "maven/com/cleanroommc/cleanroom/" + w2a(loaderVersion) +
-        "/cleanroom-" + w2a(loaderVersion) + "-universal.jar";
+        "/cleanroom-" + w2a(loaderVersion) + ".jar";
     EnsureDirectoryTree(GetParentDir(jar));
     const std::wstring tmp = jar + L".tmp";
     DeleteFileW(tmp.c_str());
