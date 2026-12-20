@@ -12,6 +12,7 @@ on:
       - "compat_mod/**"
       - "controller_mod/**"
       - "mouse_support/**"
+      - "native_compat/**"
       - "patch/**"
       - "scripts/**"
       - "config/**"
