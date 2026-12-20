@@ -834,7 +834,10 @@ MainMenuAction ShowMainMenu(ICoreWindow* window, const LaunchAuthConfig& authCon
     state.title = L"Bandit Launcher";
     state.showDeviceCode = false;
     state.showMainMenu = true;
-    state.status = TrFormat(L"Signed in as {0}", { a2w(authConfig.username.c_str()) });
+    state.demoMode = authConfig.demoMode;
+    state.status = authConfig.demoMode
+        ? Tr(L"Microsoft account signed in - Minecraft Demo")
+        : TrFormat(L"Signed in as {0}", { a2w(authConfig.username.c_str()) });
     EnsureProfilesInitialized(runtimeRoot);
     {
         const std::wstring activeId = GetActiveProfileId(runtimeRoot);
@@ -915,7 +918,7 @@ MainMenuAction ShowMainMenu(ICoreWindow* window, const LaunchAuthConfig& authCon
             if (selected == 0) {
                 WriteLog(L"Main menu: Play selected");
                 StopRemoteFileServer();
-                return MainMenuAction::Play;
+                return authConfig.demoMode ? MainMenuAction::PlayDemo : MainMenuAction::Play;
             }
             if (selected == 1) {
                 WriteLog(L"Main menu: Mods selected");
@@ -984,7 +987,7 @@ bool ResolveLaunchAuthConfig(ICoreWindow* window, LaunchAuthConfig& out) {
             state.detail = Tr(L"Using saved Microsoft session");
             state.progress = 0.58f;
             RenderAuth(renderer, state);
-            if (BuildMinecraftAuth(refreshed.accessToken, out, error)) {
+            if (BuildMinecraftAuthOrDemo(refreshed.accessToken, out, error)) {
                 state.status = TrFormat(L"Signed in as {0}", { a2w(out.username.c_str()) });
                 state.detail = L"";
                 state.progress = 1.0f;
@@ -1024,7 +1027,7 @@ bool ResolveLaunchAuthConfig(ICoreWindow* window, LaunchAuthConfig& out) {
     state.showDeviceCode = true;
     state.progress = -1.0f;
     state.status = Tr(L"Waiting for Microsoft sign-in");
-    state.detail = Tr(L"Use the account that owns Minecraft Java Edition.");
+    state.detail = Tr(L"Sign in with your Microsoft account. If you do not own Minecraft, Demo mode will be available.");
     state.secondsRemaining = device.expiresIn;
     RenderAuth(renderer, state);
 
@@ -1034,7 +1037,7 @@ bool ResolveLaunchAuthConfig(ICoreWindow* window, LaunchAuthConfig& out) {
         state.secondsRemaining = static_cast<int>(
             std::chrono::duration_cast<std::chrono::seconds>(expiresAt - std::chrono::steady_clock::now()).count());
         state.status = Tr(L"Waiting for Microsoft sign-in");
-        state.detail = Tr(L"Use the account that owns Minecraft Java Edition.");
+        state.detail = Tr(L"Sign in with your Microsoft account. If you do not own Minecraft, Demo mode will be available.");
         SleepWithAuthUi(renderer, state, interval * 1000);
 
         state.status = Tr(L"Checking sign-in");
@@ -1066,7 +1069,7 @@ bool ResolveLaunchAuthConfig(ICoreWindow* window, LaunchAuthConfig& out) {
         state.detail.clear();
         RenderAuth(renderer, state);
 
-        if (BuildMinecraftAuth(poll.token.accessToken, out, error)) {
+        if (BuildMinecraftAuthOrDemo(poll.token.accessToken, out, error)) {
             state.status = TrFormat(L"Signed in as {0}", { a2w(out.username.c_str()) });
             state.secondsRemaining = 0;
             state.detail.clear();
