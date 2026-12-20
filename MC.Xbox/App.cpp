@@ -581,7 +581,7 @@ public:
             authConfigReady = true;
 
             const MainMenuAction menuAction = ShowMainMenu(g_authWindow.Get(), authConfig, exeDir);
-            if (menuAction == MainMenuAction::Play) {
+            if (menuAction == MainMenuAction::Play || menuAction == MainMenuAction::PlayDemo) {
                 if (RemoteFileImportRunning()) continue;
                 break;
             }
@@ -607,6 +607,17 @@ public:
             selectedTarget.loader.c_str(),
             selectedTarget.loaderVersion.c_str());
         const MinecraftVersionInfo selectedInfo = ResolveVersionInfo(packageDir, exeDir, selectedTarget);
+        if (authConfig.demoMode && CompareVersionNumbers(w2a(selectedTarget.minecraftVersion), "1.3.1") < 0) {
+            AuthScreenRenderer demoRendererInstance;
+            AuthScreenRenderer* demoRenderer = nullptr;
+            if (demoRendererInstance.Initialize(g_authWindow.Get())) demoRenderer = &demoRendererInstance;
+            AuthUiState demoState;
+            RenderPreparationProgress(demoRenderer, demoState, Tr(L"Demo mode unavailable"),
+                Tr(L"Minecraft Demo mode requires version 1.3.1 or newer. Choose a supported profile."), 1.0f);
+            SleepWithAuthUi(demoRenderer, demoState, 5000);
+            continue;
+        }
+
         if (!selectedInfo.supported) {
             WriteLogF(L"Unsupported launch target: %s manifest=%s assetIndex=%s launchVersion=%s mainClass=%s loaderJar=%s bundledMods=%s",
                 selectedTarget.targetId.c_str(),
