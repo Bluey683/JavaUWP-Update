@@ -10,10 +10,8 @@ if ($babric[0].loaderVersion -ne "0.18.3") { throw "Beta 1.7.3 must pin the Star
 if ($babric[0].javaRuntime -ne "java21") { throw "Babric Beta 1.7.3 with Starac must select Java 21." }
 if ($babric[0].controllerProvider -ne "babric") { throw "Babric Beta 1.7.3 must declare its bundled Xbox controller provider." }
 
-$preRelease = @($catalog | Where-Object { $_.minecraftVersion -eq "26.4-pre-2" })
-if (-not ($preRelease | Where-Object { $_.loader -eq "fabric" -and $_.loaderVersion -eq "0.20.1" })) {
-    throw "Canonical 26.4-pre-2 Fabric target is missing."
-}
+# 26.4-pre-2 was intentionally removed from the supported catalog.
+# Keep only legacy alias normalization checks below; do not require a launch target.
 
 $build = Get-Content -LiteralPath (Join-Path $root "build.ps1") -Raw
 $validator = Get-Content -LiteralPath (Join-Path $root "scripts\validate-modern-version-matrix.ps1") -Raw
@@ -91,4 +89,4 @@ if (-not $build.Contains('gradleCommand.Source clean build --no-daemon') -or
     throw "Babric controller mod is not built and copied into its version-specific mods directory."
 }
 
-Write-Host "Babric catalog, Babric launch, 26.4-pre-2 alias, and Cleanroom memory contracts passed."
+Write-Host "Babric catalog and launch, legacy prerelease alias handling, and Cleanroom memory contracts passed."
