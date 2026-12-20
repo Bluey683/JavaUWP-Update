@@ -695,17 +695,27 @@ static bool PreloadJvm(
         WriteLogF(L"Native compatibility PDH module loaded: %s", loadedPath);
     }
 
-    // Ole32.dll is a Windows core/COM system DLL and is already imported by the
-    // launcher. Never replace it with the experimental shim: doing so could
-    // break WinRT/CoreWindow and Java COM consumers. Record the real module path
-    // so the log makes clear that Windows' Ole32 is active, not the packaged stub.
+    // Attempt to preload the packaged Ole32 compatibility shim for every
+    // Minecraft launch (vanilla Java, Fabric, Forge and NeoForge share this path).
+    // Windows may resolve the already-loaded system Ole32.dll instead because
+    // Ole32 is a protected COM/WinRT system dependency; always log the actual
+    // module path and never unload or overwrite the system implementation.
+    HMODULE ole32Compat = loadPackaged(
+        L"runtime\\native-compat\\Ole32.dll",
+        L"native compatibility Ole32.dll");
+    if (ole32Compat) {
+        wchar_t ole32CompatPath[MAX_PATH] = {};
+        GetModuleFileNameW(ole32Compat, ole32CompatPath, MAX_PATH);
+        WriteLogF(L"Ole32 compatibility preload resolved to: %s", ole32CompatPath);
+    } else {
+        WriteLog(L"Ole32 compatibility shim was not loaded; Windows COM/WinRT remains system-managed.");
+    }
+
     HMODULE systemOle32 = GetModuleHandleW(L"ole32.dll");
     if (systemOle32) {
-        wchar_t ole32Path[MAX_PATH] = {};
-        GetModuleFileNameW(systemOle32, ole32Path, MAX_PATH);
-        WriteLogF(L"System Ole32.dll already loaded (kept intact): %s", ole32Path);
-    } else {
-        WriteLog(L"System Ole32.dll module handle not found; Windows COM remains system-managed.");
+        wchar_t systemOle32Path[MAX_PATH] = {};
+        GetModuleFileNameW(systemOle32, systemOle32Path, MAX_PATH);
+        WriteLogF(L"Active Ole32.dll module: %s", systemOle32Path);
     }
 
     const std::wstring openglRelativePath =
