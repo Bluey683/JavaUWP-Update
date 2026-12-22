@@ -1,30 +1,43 @@
-# Alpha 1.2.6 JAR Adapter Builder
+# Minecraft Alpha 1.2.6 — LWJGL 2 / Xbox CoreWindow adapter
 
-This tool builds a **separate adapted client JAR** from a legally obtained Minecraft Alpha 1.2.6 client JAR. It never edits the input file.
+This folder contains the first implementation layer for giving the legacy LWJGL 2 client a window backed by the Xbox application's existing UWP `CoreWindow`.
 
-## Goal
+## Architecture
 
-Replace the desktop LWJGL 2 window backend with a Java-side compatibility layer that forwards window lifecycle and input to the Xbox UWP host. The host must provide the matching JNI/native CoreWindow implementation; a JAR-only change cannot create a UWP CoreWindow or an OpenGL context.
+- `src/com/onyx/lwjgl2/uwp/CoreWindowBridge.java`: Java-to-native bridge for create, event pumping, presentation, resize queries, focus and shutdown.
+- `src/com/onyx/lwjgl2/uwp/InputQueue.java`: thread-safe queue for keyboard and pointer events forwarded by the native host.
+- `native/lwjgl2uwp_contract.h`: JNI export contract that the Xbox UWP C++ host must implement.
+- `Build-AlphaJar.ps1`: overlays compiled, binary-compatible LWJGL 2 replacement classes into a separate copy of the client JAR.
 
-## Build (Windows / PowerShell)
+The native host owns the actual CoreWindow and graphics context. The adapter must attach to that window; it must not create a desktop HWND or use AWT/Swing.
+
+## Build the Java bridge
+
+Use a Java 8 JDK (or newer compiler with Java 8 target):
 
 ```powershell
-.	ools\alpha-jar-adapter\Build-AlphaJar.ps1 -InputJar .\minecraft-alpha-1.2.6.jar -OutputJar .\Alpha-1.2.6-CoreWindow.jar
+New-Item -ItemType Directory -Force .\out\bridge-classes | Out-Null
+javac -source 8 -target 8 -d .\out\bridge-classes .\tools\alpha-jar-adapter\src\com\onyx\lwjgl2\uwp\*.java
 ```
 
-The builder validates the input archive, preserves all original entries, writes to a temporary archive, and outputs a distinct JAR. The adapter overlay is intentionally required as an explicit input until the CoreWindow JNI backend is implemented:
+This compiles the bridge contract only. It does **not** generate the required `org.lwjgl.opengl.Display`, `org.lwjgl.input.Keyboard`, or `org.lwjgl.input.Mouse` replacement classes.
+
+## Package a fully adapted client
+
+After implementing and compiling those three binary-compatible LWJGL 2 classes (plus the bridge classes) into the same adapter output directory:
 
 ```powershell
-.	ools\alpha-jar-adapter\Build-AlphaJar.ps1 -InputJar .\minecraft-alpha-1.2.6.jar -AdapterClasses .\out\adapter-classes -OutputJar .\Alpha-1.2.6-CoreWindow.jar
+.\tools\alpha-jar-adapter\Build-AlphaJar.ps1 -InputJar .\minecraft-alpha-1.2.6.jar -AdapterClasses .\out\adapter-classes -OutputJar .\Alpha-1.2.6-CoreWindow.jar
 ```
 
-`AdapterClasses` must contain compiled, binary-compatible replacement LWJGL 2 classes and the UWP bridge classes. Do not use desktop LWJGL natives.
+The packager now refuses to emit an adapted JAR unless all three LWJGL 2 replacement classes exist and use Java 8 bytecode or older. It leaves the original JAR untouched and strips invalidated signature files from the output.
 
-## Compatibility gates
+## Remaining work before it can launch
 
-- Java 8 bytecode/API compatibility.
-- LWJGL 2 `Display`, `Keyboard`, and `Mouse` signatures used by Alpha 1.2.6 must be implemented.
-- Native host exports the matching JNI methods and owns CoreWindow, graphics context, event pumping, and buffer swap.
-- Verify title screen, resize, keyboard, pointer/controller input, rendering, and clean shutdown on Xbox.
+1. Inspect the exact Alpha 1.2.6 client JAR and derive every LWJGL 2 method/field descriptor it calls. The three replacement classes must be binary-compatible with those exact call sites.
+2. Implement the Java `Display`, `Keyboard` and `Mouse` facades using `CoreWindowBridge` and the event queue.
+3. Implement the JNI exports in the Xbox UWP C++ host, wiring them to the app's existing CoreWindow and graphics/presentation loop.
+4. Map CoreWindow keyboard/pointer/controller events to LWJGL 2 semantics and implement timing, resize, focus and close behavior.
+5. Compile/package and test on Xbox: boot to title screen, render, accept input, and shut down cleanly.
 
-**Status:** packaging builder scaffold. It does not claim a working CoreWindow adapter until the binary-compatible LWJGL 2 classes and UWP native backend are supplied and tested.
+**Status:** bridge API and input queue added; JNI contract and stricter JAR packaging added. The LWJGL 2 replacement classes and native implementation are not yet complete, so this is not yet a launchable Alpha 1.2.6 port.
