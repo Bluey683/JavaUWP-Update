@@ -6,7 +6,9 @@ This folder contains the first implementation layer for giving the legacy LWJGL 
 
 - `src/com/onyx/lwjgl2/uwp/CoreWindowBridge.java`: Java-to-native bridge for create, event pumping, presentation, resize queries, focus and shutdown.
 - `src/com/onyx/lwjgl2/uwp/InputQueue.java`: thread-safe queue for keyboard and pointer events forwarded by the native host.
-- `native/lwjgl2uwp_contract.h`: JNI export contract that the Xbox UWP C++ host must implement.
+- `native/lwjgl2uwp_host.h`: callback table that the existing Xbox CoreWindow/render host registers.
+- `native/lwjgl2uwp_jni.cpp`: JNI exports that forward Java calls to the registered host and throw clear Java exceptions if callbacks are missing.
+- `native/lwjgl2uwp_contract.h`: JNI export declaration reference.
 - `Build-AlphaJar.ps1`: overlays compiled, binary-compatible LWJGL 2 replacement classes into a separate copy of the client JAR.
 
 The native host owns the actual CoreWindow and graphics context. The adapter must attach to that window; it must not create a desktop HWND or use AWT/Swing.
@@ -36,8 +38,8 @@ The packager now refuses to emit an adapted JAR unless all three LWJGL 2 replace
 
 1. Inspect the exact Alpha 1.2.6 client JAR and derive every LWJGL 2 method/field descriptor it calls. The three replacement classes must be binary-compatible with those exact call sites.
 2. Implement the Java `Display`, `Keyboard` and `Mouse` facades using `CoreWindowBridge` and the event queue.
-3. Implement the JNI exports in the Xbox UWP C++ host, wiring them to the app's existing CoreWindow and graphics/presentation loop.
+3. Compile `native/lwjgl2uwp_jni.cpp` into the packaged `lwjgl2uwp` native library and register an `Lwjgl2UwpHost` callback table from the app's existing CoreWindow and graphics/presentation host using `Lwjgl2UwpRegisterHost`. The callback implementations must marshal work onto the owning UI/render thread.
 4. Map CoreWindow keyboard/pointer/controller events to LWJGL 2 semantics and implement timing, resize, focus and close behavior.
 5. Compile/package and test on Xbox: boot to title screen, render, accept input, and shut down cleanly.
 
-**Status:** bridge API and input queue added; JNI contract and stricter JAR packaging added. The LWJGL 2 replacement classes and native implementation are not yet complete, so this is not yet a launchable Alpha 1.2.6 port.
+**Status:** Java bridge API, input queue, JNI forwarding implementation, host callback contract and stricter JAR packaging added. The JNI file is not yet wired into the Xbox project build, the app does not yet register the host callbacks, and the binary-compatible LWJGL 2 replacement classes are still missing. This is not yet a launchable Alpha 1.2.6 port.
