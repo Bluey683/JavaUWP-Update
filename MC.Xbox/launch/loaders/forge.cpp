@@ -33,7 +33,7 @@ static bool ForgeLegacyUniversalHasFmlTweaker(const std::wstring& jarPath) {
     return found;
 }
 
-static bool ForgeSrgJarComplete(const std::wstring& zipPath) {
+static bool ForgeSrgJarComplete(const std::wstring& zipPath, const std::wstring& minecraftVersion) {
     if (!FileExistsNonEmpty(zipPath)) return false;
 
     std::vector<unsigned char> zipBytes;
@@ -42,7 +42,16 @@ static bool ForgeSrgJarComplete(const std::wstring& zipPath) {
     mz_zip_archive zip{};
     if (!mz_zip_reader_init_mem(&zip, zipBytes.data(), zipBytes.size(), 0)) return false;
 
-    const char* requiredEntries[] = {
+    // Minecraft 1.13.2 predates the net.minecraft.core registry/Holder package
+    // layout. Validate its own client/server entry points instead of requiring
+    // classes that were introduced in later Minecraft releases.
+    const bool preFlattenedCore = CompareVersionNumbers(w2a(minecraftVersion), "1.14") < 0;
+    const char* requiredLegacyEntries[] = {
+        "net/minecraft/client/main/Main.class",
+        "net/minecraft/client/Minecraft.class",
+        "net/minecraft/server/MinecraftServer.class",
+    };
+    const char* requiredModernEntries[] = {
         "net/minecraft/client/main/Main.class",
         "net/minecraft/core/Registry.class",
         "net/minecraft/core/RegistryAccess.class",
@@ -52,9 +61,14 @@ static bool ForgeSrgJarComplete(const std::wstring& zipPath) {
     };
 
     bool ok = true;
-    for (const char* entry : requiredEntries) {
-        if (mz_zip_reader_locate_file(&zip, entry, nullptr, 0) < 0) {
-            WriteLogF(L"Forge SRG client missing required entry: %s", a2w(entry).c_str());
+    const char** requiredEntries = preFlattenedCore ? requiredLegacyEntries : requiredModernEntries;
+    const size_t requiredCount = preFlattenedCore
+        ? sizeof(requiredLegacyEntries) / sizeof(requiredLegacyEntries[0])
+        : sizeof(requiredModernEntries) / sizeof(requiredModernEntries[0]);
+    for (size_t i = 0; i < requiredCount; ++i) {
+        if (mz_zip_reader_locate_file(&zip, requiredEntries[i], nullptr, 0) < 0) {
+            WriteLogF(L"Forge SRG client missing required entry for Minecraft %s: %s",
+                minecraftVersion.c_str(), a2w(requiredEntries[i]).c_str());
             ok = false;
             break;
         }
@@ -69,9 +83,10 @@ static bool ForgeSrgJarComplete(const std::wstring& zipPath) {
                 ++classCount;
             }
         }
-        // 1.20.1 SRG clients are complete around 7400 classes; the 1.21.x NeoForge
-        // threshold of 8000 is too high and rejects valid Forge prep output.
-        if (classCount < 7000) {
+        // Older Forge targets have substantially smaller SRG jars than 1.20+.
+        // Keep a lower floor for the 1.13.x-era class layout.
+        const mz_uint minimumClasses = preFlattenedCore ? 1500u : 7000u;
+        if (classCount < minimumClasses) {
             WriteLogF(L"Forge SRG client has too few classes: %u", static_cast<unsigned>(classCount));
             ok = false;
         }
@@ -143,7 +158,7 @@ static bool ForgeClientArtifactsReady(
     const std::wstring mcAndMcp = minecraftVersion + L"-" + mcpVersion;
     const std::wstring mcExtra = libraryDir + L"\\" + MavenPath(L"net.minecraft", L"client", mcAndMcp, L"extra");
     const std::wstring mcSrg = libraryDir + L"\\" + MavenPath(L"net.minecraft", L"client", mcAndMcp, L"srg");
-    return ForgeSrgJarComplete(mcSrg) &&
+    return ForgeSrgJarComplete(mcSrg, minecraftVersion) &&
         FileExistsNonEmpty(mcExtra) &&
         FileExistsNonEmpty(patchedClient) &&
         ZipIsValid(patchedClient);
@@ -358,7 +373,7 @@ static bool PrepareForgeClientArtifacts(
             DeleteFileW(tmp.c_str());
             return false;
         }
-        if (!ForgeSrgJarComplete(tmp)) {
+        if (!ForgeSrgJarComplete(tmp, minecraftVersion)) {
             WriteLogF(L"Forge SRG client incomplete after rename tool: %s", mcSrg.c_str());
             DeleteFileW(tmp.c_str());
             return false;
