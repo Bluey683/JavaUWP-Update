@@ -308,7 +308,7 @@ static bool PrepareForgeClientArtifacts(
         return FileExistsNonEmpty(jar) && ZipIsValid(jar);
     };
 
-    if (ForgeSrgJarComplete(mcSrg) && FileExistsNonEmpty(mcExtra) && patchedJarValid(patchedClient)) {
+    if (ForgeSrgJarComplete(mcSrg, minecraftVersion) && FileExistsNonEmpty(mcExtra) && patchedJarValid(patchedClient)) {
         WriteLogF(L"Forge client artifacts already prepared for %s", mcAndMcp.c_str());
         return true;
     }
@@ -366,7 +366,7 @@ static bool PrepareForgeClientArtifacts(
         !runInstallTools({ "--task", "MERGE_MAPPING", "--left", w2a(fwd(mappings)), "--right", w2a(fwd(mojmaps)), "--output", w2a(fwd(mergedMappings)), "--classes", "--reverse-right" })) return false;
     if (!runSplitter({ "--input", w2a(fwd(clientJar)), "--slim", w2a(fwd(mcSlim)), "--extra", w2a(fwd(mcExtra)), "--srg", w2a(fwd(mergedMappings)) })) return false;
 
-    if (!ForgeSrgJarComplete(mcSrg)) {
+    if (!ForgeSrgJarComplete(mcSrg, minecraftVersion)) {
         const std::wstring tmp = mcSrg + L".tmp";
         DeleteFileW(tmp.c_str());
         if (!runArt({ "--input", w2a(fwd(mcSlim)), "--output", w2a(fwd(tmp)), "--names", w2a(fwd(mergedMappings)), "--ann-fix", "--ids-fix", "--src-fix", "--record-fix" })) {
@@ -404,7 +404,7 @@ static bool PrepareForgeClientArtifacts(
         }
     }
 
-    const bool ready = ForgeSrgJarComplete(mcSrg) && FileExistsNonEmpty(mcExtra) && patchedJarValid(patchedClient);
+    const bool ready = ForgeSrgJarComplete(mcSrg, minecraftVersion) && FileExistsNonEmpty(mcExtra) && patchedJarValid(patchedClient);
     WriteLogF(L"Forge client prep ready=%d srg=%s extra=%s patched=%s",
         ready ? 1 : 0,
         FileStamp(mcSrg).c_str(),
