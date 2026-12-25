@@ -58,31 +58,47 @@ Use the **Mods** page to manage profiles and install content. Its **Worlds** tab
 
 ## Minecraft versions
 
-The default target is **1.21.11 + Fabric 0.20.1**, using Java 21. The catalog also includes these targets.
+The default target is **1.21.11 + Fabric 0.20.1**, using Java 21. The catalog also includes the modern 26.x/1.21.x targets and experimental legacy profiles listed below. The exact loader builds, Java runtimes and controller providers are maintained in [the version catalog](config/versions.tsv).
 
 | Minecraft version | Loaders in the catalog | Status |
 | --- | --- | --- |
-| `26.4-snapshot-8` | Fabric | Experimental snapshot target; Java 25. SDL3 runtime integration is not yet tested. |
-| `26.3` | Fabric, Forge, NeoForge | Experimental; Java 25. SDL3 runtime integration is not yet tested. |
+| `26.4.1`, `26.4` | Fabric | Experimental; Java 25. GLFW path; Xbox runtime validation pending. |
+| `26w14a` | Herdcraft Snapshot Fabric | Experimental weekly snapshot; Java 25. GLFW path; Xbox runtime validation pending. |
+| `26.3` | Fabric, Forge, NeoForge | Experimental; Java 25. SDL3 runtime integration is not yet verified on Xbox. |
 | `26.1`, `26.1.1`, `26.1.2`, `26.2` | Fabric, Forge, NeoForge | Experimental. Uses the Java 25 runtime. |
 | `1.21` through `1.21.11` | Fabric and NeoForge. Forge on every listed version except `1.21.2`. | Experimental. Uses Java 21. |
+| `1.20.6` | Fabric, Forge | Experimental; Java 21. Per-loader controller integration is catalogued; Xbox runtime validation pending. |
 | `1.20.4` | Fabric, NeoForge | Fabric is testing. NeoForge is experimental and has no bundled controller provider. |
 | `1.20.1` | Fabric, Forge | Fabric is testing. Forge is experimental. |
 | `1.19.2` | Fabric | Testing. |
-| `1.18.2` | Forge | Experimental. No bundled controller provider. |
-| `1.16.5` | Fabric | Testing. |
+| `1.18.2` | Forge | Experimental; Java 17. No bundled controller provider. |
+| `1.17.2` | Fabric | Experimental; Java 17. No bundled controller provider. |
+| `1.16.5` | Fabric | Experimental; no bundled controller provider. |
+| `1.14.2` | Fabric | Experimental; dedicated controller variant exists, build and Xbox validation pending. |
+| `1.13.2` | Forge | Experimental legacy target; Java 8, ModLauncher/FML path and pre-1.14 SRG validation. |
+| `1.12.2` | Cleanroom `0.6.13-alpha` | Experimental; Java 25 and GLFW path. Cleanroom controller integration may be skipped when installer metadata lacks `mcp_config`. Vanilla/Forge 1.12.2 is not a separate target. |
+| `1.10.2` | Forge | Experimental legacy target; Java 8 and LaunchWrapper/FMLTweaker universal runtime. |
+| `1.8.9` | Forge | Experimental legacy target; Java 8 and LaunchWrapper/FMLTweaker universal runtime. |
 | `b1.7.3` | Babric + Starac 1.3.2 | Experimental scaffold. The patched Fabric bootstrap has a headless path that skips the desktop AppletFrame; Babric launch integration and an Xbox UWP/CoreWindow GLFW backend are still pending. |
-| `1.12.2` | Cleanroom `0.7.16-alpha` | Experimental. Uses Java 25 and SDL3; Xbox UWP SDL3/GLFW runtime validation is pending. The optional bundled Cleanroom controller may be skipped when the installer profile lacks `mcp_config`; the game target remains catalogued. Vanilla/Forge 1.12.2 is not a separate target. |
+| `alpha1.2.6` | Vanilla + LWJGL 2 adapter | Experimental adapter scaffold; Java 8. CoreWindow/JNI bridge contracts and JAR packaging checks exist, but LWJGL 2 replacement classes and Xbox host integration are still missing. |
 
-Fabric uses **0.20.1** on the catalogued Fabric targets. Babric Beta 1.7.3 keeps its separate **0.18.3** loader. Exact Forge and NeoForge versions, runtime choices and controller providers are listed in [the version catalog](config/versions.tsv).
+Fabric uses **0.20.1** on the catalogued Fabric targets, except Babric Beta 1.7.3, which keeps its separate **0.18.3** loader. Legacy Forge targets use their own Java 8/17 runtime and launch path; in particular, Forge 1.13.2 uses ModLauncher rather than the older FMLTweaker path used by 1.8.9 and 1.10.2. Exact Forge and NeoForge versions, runtime choices and controller providers are listed in [the version catalog](config/versions.tsv).
 
 A catalog entry is not proof that the game or every mod works on Xbox. A target needs its launch files and bundled support files in the installed package. Experimental targets still need testing, and available targets can differ between builds. Check the installed launcher's target list and the release notes.
 
 **Minecraft Beta 1.7.3 is catalogued as an experimental Babric + Starac target.** Starac provides a compatibility facade for the LWJGL 2 API on LWJGL 3.4.0/GLFW. The patched Fabric `AppletMain` has a headless bootstrap path that skips the desktop `AppletFrame`; the build now treats failure to apply the required loader patch as a packaging error, rather than silently shipping the unpatched desktop path. This is only an AWT bootstrap safeguard, not a complete Xbox port: Babric metadata/classpath support and a GLFW backend that runs on Xbox UWP through CoreWindow are still pending, and desktop GLFW binaries are not interchangeable. The catalog entry does not make Beta 1.7.3 launchable yet. See [the Starac/Babric integration notes](legacy-lwjgl2/BABRIC-BETA-1.7.3.md).
 
+### Alpha 1.2.6 and the LWJGL 2 CoreWindow adapter
+
+The experimental **Alpha 1.2.6** entry has a separate adapter workspace in [tools/alpha-jar-adapter](tools/alpha-jar-adapter/README.md). It defines a Java bridge, input queue, JNI host-callback contract and a JAR packaging script that refuses to produce an adapted client unless the expected LWJGL 2 replacement classes are present.
+
+This is a foundation, not a finished port. The binary-compatible `Display`, `Keyboard` and `Mouse` replacement classes are not implemented yet, the JNI bridge is not wired into the Xbox app build, and the app does not register the CoreWindow host callbacks. The original desktop LWJGL/AWT path is not Xbox-compatible.
+
+The legacy LWJGL 2 work is kept separate from modern GLFW/LWJGL 3 profiles. See [the legacy LWJGL 2 notes](legacy-lwjgl2/README.md) and [the Alpha adapter build guide](tools/alpha-jar-adapter/README.md) for the current contracts and remaining work.
+
 ## SDL3, GLFW and graphics backends
 
-The experimental Minecraft **26.3** and **26.4 Snapshot 8** targets are being prepared for Java 25 on Xbox Series S|X. Their SDL3 integration is not complete or verified on console.
+The experimental Minecraft **26.3** target is being prepared for Java 25 on Xbox Series S|X. The catalog also includes **26.4**, **26.4.1** and the **26w14a Herdcraft** snapshot on the GLFW path. SDL3 integration for 26.3 is not complete or verified on console.
 
 - **GLFW remains the current window/input compatibility path.** The project builds its GLFW CoreWindow shim and packages it as `natives/glfw.dll`.
 - **SDL3 is an optional UWP runtime build**, based on [XboxEmulationHub/SDL3-uwp](https://github.com/XboxEmulationHub/SDL3-uwp), branch `uwp-3.4.20`. Build it from a Windows development environment with:
