@@ -21,6 +21,7 @@ $variantLayers = @{
     "1.14.2" = @("1.14.2")
     "1.20.1" = @("1.20.1")
     "1.20.4" = @("1.20.4", "1.20.1")
+    "1.20.6" = @("1.20.4", "1.20.1")
     "1.21" = @("1.21", "1.20.4", "1.20.1")
     "1.21.1" = @("1.21.1", "1.21", "1.20.4", "1.20.1")
     "1.21.2" = @("1.21.4", "1.21", "1.20.4", "1.20.1")
@@ -103,6 +104,7 @@ $referenceOnlySources = @{
         "BanditControllerOptionsSubScreenAccessor.java" = "class_4667 has no field_51824 before 1.21.1, and the 1.20.x controls screen mixin adds its button without one"
         "BanditControllerRecipeBookScreenAccessor.java" = "class_10260 does not exist before 1.21.2"
     }
+    "1.20.6" = @{}
     "1.20.4" = @{
         "BanditControllerOptionsSubScreenAccessor.java" = "class_4667 has no field_51824 before 1.21.1, and the 1.20.x controls screen mixin adds its button without one"
         "BanditControllerRecipeBookScreenAccessor.java" = "class_10260 does not exist before 1.21.2"
