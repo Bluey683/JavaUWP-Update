@@ -75,6 +75,18 @@ if ($babricNative -notmatch 'packageDir \+ L"\\\\runtime\\\\version-mods\\\\"' -
     $babricNative -match 'java\.awt\.headless=false') {
     throw "Babric target path or AWT headless policy is invalid."
 }
+$appletMainPatch = Get-Content -LiteralPath (Join-Path $root "patch\\AppletMain.java") -Raw
+$patchFabric = Get-Content -LiteralPath (Join-Path $root "scripts\\patch-fabric.ps1") -Raw
+$buildScript = Get-Content -LiteralPath (Join-Path $root "build.ps1") -Raw
+if ($appletMainPatch -notmatch 'banditvault\\.awt\\.skipAppletFrame' -or
+    $appletMainPatch -notmatch 'bootstrap\\.run\\(\\)' -or
+    $appletMainPatch -notmatch 'new AppletFrame' -or
+    $patchFabric -notmatch 'AppletMain\\.java' -or
+    $buildScript -notmatch '\\$babricLoaderVersions' -or
+    $buildScript -notmatch 'Babric AWT/AppletFrame bypass cannot be omitted') {
+    throw "Babric AWT regression guard is missing: the patched AppletMain must bypass AppletFrame and patch failure must stop packaging."
+}
+
 if ($nativeLaunch -notmatch 'SharedLibraryExtractPath' -or $babricNative -notmatch 'java\.awt\.headless=true') {
     throw "Babric must use headless AWT and LWJGL 3.4 native extraction from the app-writable temp path."
 }
