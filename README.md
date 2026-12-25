@@ -71,14 +71,14 @@ The default target is **1.21.11 + Fabric 0.20.1**, using Java 21. The catalog al
 | `1.19.2` | Fabric | Testing. |
 | `1.18.2` | Forge | Experimental. No bundled controller provider. |
 | `1.16.5` | Fabric | Testing. |
-| `b1.7.3` | Babric + Starac 1.3.2 | Experimental. Starac provides the LWJGL 2-to-3.4.0/GLFW compatibility layer; Babric launch integration and an Xbox UWP/CoreWindow GLFW backend are still pending. |
+| `b1.7.3` | Babric + Starac 1.3.2 | Experimental scaffold. The patched Fabric bootstrap has a headless path that skips the desktop AppletFrame; Babric launch integration and an Xbox UWP/CoreWindow GLFW backend are still pending. |
 | `1.12.2` | Cleanroom `0.7.16-alpha` | Experimental. Uses Java 25 and SDL3; Xbox UWP SDL3/GLFW runtime validation is pending. The optional bundled Cleanroom controller may be skipped when the installer profile lacks `mcp_config`; the game target remains catalogued. Vanilla/Forge 1.12.2 is not a separate target. |
 
 Fabric uses **0.20.1** on the catalogued Fabric targets. Babric Beta 1.7.3 keeps its separate **0.18.3** loader. Exact Forge and NeoForge versions, runtime choices and controller providers are listed in [the version catalog](config/versions.tsv).
 
 A catalog entry is not proof that the game or every mod works on Xbox. A target needs its launch files and bundled support files in the installed package. Experimental targets still need testing, and available targets can differ between builds. Check the installed launcher's target list and the release notes.
 
-**Minecraft Beta 1.7.3 is catalogued as an experimental Babric + Starac target.** Starac removes the old AWT window and provides a compatibility facade for the LWJGL 2 API on LWJGL 3.4.0/GLFW. The launcher still needs Babric metadata/classpath support and a GLFW backend that runs on Xbox UWP through CoreWindow; desktop GLFW binaries are not interchangeable. The catalog entry does not make Beta 1.7.3 launchable yet. See [the Starac/Babric integration notes](legacy-lwjgl2/BABRIC-BETA-1.7.3.md).
+**Minecraft Beta 1.7.3 is catalogued as an experimental Babric + Starac target.** Starac provides a compatibility facade for the LWJGL 2 API on LWJGL 3.4.0/GLFW. The patched Fabric `AppletMain` has a headless bootstrap path that skips the desktop `AppletFrame`; the build now treats failure to apply the required loader patch as a packaging error, rather than silently shipping the unpatched desktop path. This is only an AWT bootstrap safeguard, not a complete Xbox port: Babric metadata/classpath support and a GLFW backend that runs on Xbox UWP through CoreWindow are still pending, and desktop GLFW binaries are not interchangeable. The catalog entry does not make Beta 1.7.3 launchable yet. See [the Starac/Babric integration notes](legacy-lwjgl2/BABRIC-BETA-1.7.3.md).
 
 ## SDL3, GLFW and graphics backends
 
