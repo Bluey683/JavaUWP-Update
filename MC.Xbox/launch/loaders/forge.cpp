@@ -16,9 +16,11 @@
 #include "third_party/miniz/miniz.h"
 
 static bool ForgeUsesLegacyUniversalRuntime(const std::wstring& minecraftVersion) {
-    // Forge 1.8.9 and 1.12.2 use LaunchWrapper/FMLTweaker from the universal jar.
-    // Neither version has the modern Forge client artifact used by the patcher path.
-    return minecraftVersion == L"1.8.9" || minecraftVersion == L"1.12.2";
+    // Forge 1.8.9, 1.10.2, and 1.12.2 use LaunchWrapper/FMLTweaker
+    // from the universal jar, not the modern patched-client artifact path.
+    return minecraftVersion == L"1.8.9" ||
+        minecraftVersion == L"1.10.2" ||
+        minecraftVersion == L"1.12.2";
 }
 
 static bool ForgeLegacyUniversalHasFmlTweaker(const std::wstring& jarPath) {
@@ -579,8 +581,8 @@ void ForgeAdjustClasspath(const LoaderJvmContext& ctx, std::wstring& classPath, 
     classPath = ctx.launcherOverrideDir + L";" + classPath;
     WriteLogF(L"Forge launcher override classpath directory: %s", ctx.launcherOverrideDir.c_str());
 
-    // Legacy Forge 1.8.9 and 1.12.2 use LaunchWrapper/FMLTweaker from
-    // the universal artifact, not the modern Forge "client" artifact.
+    // Legacy Forge 1.8.9, 1.10.2, and 1.12.2 use LaunchWrapper/FMLTweaker
+    // from the universal artifact, not the modern Forge "client" artifact.
     if (ForgeUsesLegacyUniversalRuntime(ctx.minecraftVersion)) {
         const std::wstring legacyUniversal = ctx.libraryDir + L"\\" +
             MavenPath(L"net.minecraftforge", L"forge", ForgeMavenVersion(ctx.launchVersion), L"universal");
