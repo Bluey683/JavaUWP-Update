@@ -679,12 +679,17 @@ function Test-NeoForgeControllerTarget {
 $fabricLoaderVersions = @($ProjectConfig.FabricLoaderVersion) + @($fabricTargets | ForEach-Object { $_.loaderVersion }) + @($babricTargets | ForEach-Object { $_.loaderVersion }) |
     Where-Object { $_ } |
     Select-Object -Unique
+$babricLoaderVersions = @($babricTargets | ForEach-Object { $_.loaderVersion } | Where-Object { $_ } | Select-Object -Unique)
 foreach ($loaderVersion in $fabricLoaderVersions) {
     try {
         Ensure-FabricLoaderJar -LoaderVersion $loaderVersion
     } catch {
-        if ($loaderVersion -eq $ProjectConfig.FabricLoaderVersion) {
-            throw
+        # Beta 1.7.3 cannot fall back to the upstream desktop AppletFrame.
+        # If the loader patch fails, stop the package build instead of shipping
+        # a Babric profile that will throw HeadlessException at startup.
+        if ($loaderVersion -eq $ProjectConfig.FabricLoaderVersion -or
+            $loaderVersion -in $babricLoaderVersions) {
+            throw "Required patched loader $loaderVersion failed; Babric AWT/AppletFrame bypass cannot be omitted. $($_.Exception.Message)"
         }
         Add-BuildFailure -Stage "Patched Fabric loader" -Target $loaderVersion -Reason $_.Exception.Message
     }
