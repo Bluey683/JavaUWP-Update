@@ -15,7 +15,14 @@ $apiHeaders = @{
 
 Write-Host "=== Downloading Mesa UWP runtime from $repository ($Ref) ==="
 
-$treeUri = "https://api.github.com/repos/$repository/git/trees/$Ref?recursive=1"
+$commitUri = "https://api.github.com/repos/$repository/commits/$Ref"
+$commit = Invoke-RestMethod -Uri $commitUri -Headers $apiHeaders -Method Get
+$treeSha = [string]$commit.commit.tree.sha
+if ([string]::IsNullOrWhiteSpace($treeSha)) {
+    throw "Could not resolve commit tree for $repository ($Ref)."
+}
+
+$treeUri = "https://api.github.com/repos/$repository/git/trees/$treeSha?recursive=1"
 $tree = Invoke-RestMethod -Uri $treeUri -Headers $apiHeaders -Method Get
 $files = @($tree.tree | Where-Object {
     $_.type -eq "blob" -and $_.path.StartsWith("mesa-runtime/", [StringComparison]::OrdinalIgnoreCase)
